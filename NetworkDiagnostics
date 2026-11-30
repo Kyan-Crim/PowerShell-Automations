@@ -1,0 +1,62 @@
+Write-Host "Diagnosing Network"
+
+$ReportPath = "C:\NetworkDiagnostics"
+if (!(Test-Path -Path $ReportPath)) {
+    New-Item -Path $ReportPath -ItemType Directory
+}
+
+
+
+$Computer = Get-ComputerInfo
+
+$Network = Get-NetIPConfiguration |
+    Where-Object {
+        $_.NetAdapter.Status -eq "Up" -and
+        $_.IPv4DefaultGateway
+    } |
+    Select-Object -First 1
+
+$PrimaryDNS = $Network.DNSServer.ServerAddresses[0]
+$SecondaryDNS = $Network.DNSServer.ServerAddresses[1]
+
+$IPv4 = $Network.IPv4Address |
+    Where-Object {
+        $_.IPAddress -notlike "169.254*" -and
+        $_.IPAddress -ne "127.0.0.1"
+    } |
+    Select-Object -First 1 -ExpandProperty IPAddress
+
+$DefaultGateway = $Network.IPv4DefaultGateway.NextHop
+	
+	$Connectivity = Test-connection -computername 8.8.8.8 -count 4 -quiet
+		if($Connectivity){
+			$status = "Online"
+			}
+		else {
+			$status = "offline"
+		}
+		
+$DNSConnectivity = Test-connection -computername www.google.com -count 4 -quiet
+		if($DNSConnectivity){
+			$DNSstatus = "Online"
+			}
+		else {
+			$DNSstatus = "offline"
+		}
+		
+
+$Report = [PSCustomObject]@{ 
+	ComputerName = $Computer.CSname
+	Ipv4 = $IPv4
+	Gateway = $DefaultGateway
+	PrimaryDNS = $PrimaryDNS
+	SecondaryDNS = $SecondaryDNS
+	Connection = $status
+	DNSconnection = $DNSStatus
+	}
+ 
+
+
+$Report| Format-List | Out-File -FilePath "$ReportPath\NetworkDiagnostics.txt"
+
+Write-Host "Diagnosing Network Complete"
