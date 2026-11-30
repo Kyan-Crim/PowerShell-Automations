@@ -1,0 +1,16 @@
+$Computer = Get-ComputerInfo
+
+$BIOS = Get-CimInstance -classname Win32_BIOS
+
+$Report = [PSCustomObject]@{
+    ComputerName = $Computer.CsName
+    Username     = $env:USERNAME
+    OS           = $Computer.OsName
+    OSVersion    = $Computer.OsVersion
+    Manufacturer = $Computer.CsManufacturer
+    Model        = $Computer.CsModel
+	SerialNumber =$BIOS.SerialNumber
+
+}
+
+$Report | Format-List
